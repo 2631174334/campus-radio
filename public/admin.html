@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>点歌管理后台 · 校园广播站</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .layout { max-width: 1100px; margin: 0 auto; padding: 24px 16px 50px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 28px;
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header a {
+      color: var(--muted); text-decoration: none; font-size: 14px;
+      padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px;
+    }
+    header a:hover { color: var(--text); border-color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .card h2 { font-size: 15px; color: var(--muted); margin-bottom: 14px; font-weight: 500; }
+    .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .form-row label { flex: 1; min-width: 120px; }
+    label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="time"], input[type="number"], select, textarea {
+      width: 100%; padding: 9px 12px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 14px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch {
+      position: relative; width: 44px; height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: var(--card2); border-radius: 24px; transition: 0.2s;
+    }
+    .slider:before {
+      content: ''; position: absolute; height: 18px; width: 18px;
+      left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s;
+    }
+    input:checked + .slider { background: var(--success); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .btn {
+      padding: 9px 18px; border: none; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: #1e293b; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px;
+    }
+    @media (max-width: 600px) { .stats { grid-template-columns: 1fr 1fr; } }
+    .stat {
+      background: var(--card); border-radius: 12px; padding: 16px; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat .num { font-size: 28px; font-weight: 700; }
+    .stat .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    }
+    .tag.pending { background: #422006; color: #fbbf24; }
+    .tag.played { background: #064e3b; color: #34d399; }
+    .tag.rejected { background: #450a0a; color: #f87171; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--success); color: white;
+      padding: 12px 20px; border-radius: 10px; font-size: 14px; transform: translateY(80px);
+      transition: 0.3s; z-index: 50;
+    }
+    .toast.show { transform: translateY(0); }
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-bar button.active { background: var(--primary); color: white; border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <h1>📻 点歌管理后台</h1>
+      <a href="/" target="_blank">打开前台点歌页 →</a>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="label">全部点歌</div></div>
+      <div class="stat"><div class="num" id="statPending" style="color:#fbbf24">0</div><div class="label">待播放</div></div>
+      <div class="stat"><div class="num" id="statPlayed" style="color:#34d399">0</div><div class="label">已播放</div></div>
+      <div class="stat"><div class="num" id="statToday">0</div><div class="label">今日新增</div></div>
+    </div>
+
+    <!-- Config + Quick actions -->
+    <div class="grid">
+      <div class="card">
+        <h2>⏰ 开放时间设置</h2>
+        <div class="switch-row">
+          <span>点歌总开关</span>
+          <label class="switch">
+            <input type="checkbox" id="cfgIsOpen" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <span>周末开放</span>
+          <label class="switch">
+            <input type="checkbox" id="cfgWeekends" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="form-row" style="margin-top:14px">
+          <label>
+            <span>每日开放时间</span>
+            <input type="time" id="cfgOpenTime" />
+          </label>
+          <label>
+            <span>每日关闭时间</span>
+            <input type="time" id="cfgCloseTime" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>每日点歌上限</span>
+            <input type="number" id="cfgMaxPerDay" min="1" max="200" />
+          </label>
+        </div>
+        <label style="display:block;margin-bottom:12px">
+          <span>公告（显示在前台）</span>
+          <textarea id="cfgAnnouncement" rows="2" placeholder="例如：今晚 19:00 特别点歌时段"></textarea>
+        </label>
+        <button class="btn btn-primary" onclick="saveConfig()">保存设置</button>
+      </div>
+
+      <div class="card">
+        <h2>⚡ 快捷操作</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+          当前状态：<strong id="currentStatus">加载中…</strong>
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-success" onclick="quickToggle(true)">立即开放点歌</button>
+          <button class="btn btn-warning" onclick="quickToggle(false)">立即关闭点歌</button>
+          <button class="btn btn-ghost" onclick="loadAll()">刷新数据</button>
+          <button class="btn btn-danger" onclick="clearAll()" style="margin-top:8px">清空全部点歌记录</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Request table -->
+    <div class="card">
+      <h2>📋 点歌列表</h2>
+      <div class="filter-bar">
+        <button class="btn btn-ghost btn-sm active" data-filter="all" onclick="setFilter('all', this)">全部</button>
+        <button class="btn btn-ghost btn-sm" data-filter="pending" onclick="setFilter('pending', this)">待播放</button>
+        <button class="btn btn-ghost btn-sm" data-filter="played" onclick="setFilter('played', this)">已播放</button>
+        <button class="btn btn-ghost btn-sm" data-filter="rejected" onclick="setFilter('rejected', this)">已拒绝</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>歌名</th>
+              <th>歌手</th>
+              <th>音源</th>
+              <th>留言 / 班级</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allRequests = [];
+    let currentFilter = 'all';
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/admin/config');
+      const cfg = await res.json();
+      document.getElementById('cfgIsOpen').checked = !!cfg.isOpen;
+      document.getElementById('cfgWeekends').checked = !!cfg.allowWeekends;
+      document.getElementById('cfgOpenTime').value = cfg.openTime || '08:00';
+      document.getElementById('cfgCloseTime').value = cfg.closeTime || '22:00';
+      document.getElementById('cfgMaxPerDay').value = cfg.maxPerDay || 30;
+      document.getElementById('cfgAnnouncement').value = cfg.announcement || '';
+
+      // 状态文案
+      const statusEl = document.getElementById('currentStatus');
+      if (!cfg.isOpen) statusEl.textContent = '已关闭（总开关关闭）';
+      else if (cfg.forceOpen) statusEl.textContent = '强制开放中（忽略时间段限制）';
+      else statusEl.textContent = `按时间段开放 · ${cfg.openTime}-${cfg.closeTime}` + (cfg.allowWeekends ? ' · 含周末' : ' · 仅工作日');
+    }
+
+    async function saveConfig() {
+      const body = {
+        isOpen: document.getElementById('cfgIsOpen').checked,
+        allowWeekends: document.getElementById('cfgWeekends').checked,
+        openTime: document.getElementById('cfgOpenTime').value,
+        closeTime: document.getElementById('cfgCloseTime').value,
+        maxPerDay: Number(document.getElementById('cfgMaxPerDay').value) || 30,
+        announcement: document.getElementById('cfgAnnouncement').value.trim()
+      };
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast('✅ 设置已保存');
+        loadConfig();
+      } else {
+        toast('❌ ' + (data.message || '保存失败'));
+      }
+    }
+
+    async function quickToggle(open) {
+      // 立即开放：打开总开关 + 强制开放（忽略时间段）
+      // 立即关闭：关闭总开关 + 取消强制
+      const body = open
+        ? { isOpen: true, forceOpen: true }
+        : { isOpen: false, forceOpen: false };
+      await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      toast(open ? '✅ 已强制开放点歌（不受时间限制）' : '✅ 已关闭点歌');
+      loadConfig();
+    }
+
+    async function loadAll() {
+      const res = await fetch('/api/admin/requests');
+      allRequests = await res.json();
+      renderStats();
+      renderTable();
+      toast('已刷新');
+    }
+
+    function renderStats() {
+      const today = new Date().toDateString();
+      document.getElementById('statTotal').textContent = allRequests.length;
+      document.getElementById('statPending').textContent = allRequests.filter(r => r.status === 'pending').length;
+      document.getElementById('statPlayed').textContent = allRequests.filter(r => r.status === 'played').length;
+      document.getElementById('statToday').textContent = allRequests.filter(r => new Date(r.time).toDateString() === today).length;
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-bar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tbody');
+      let list = allRequests;
+      if (currentFilter !== 'all') list = list.filter(r => r.status === currentFilter);
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">暂无数据</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td style="white-space:nowrap">${formatTime(r.time)}</td>
+          <td><strong>${escapeHtml(r.songName)}</strong></td>
+          <td>${escapeHtml(r.artist)}</td>
+          <td>${escapeHtml(r.source)}</td>
+          <td style="max-width:180px">
+            ${r.studentInfo ? `<div style="font-size:12px;color:var(--muted)">${escapeHtml(r.studentInfo)}</div>` : ''}
+            ${r.note ? escapeHtml(r.note) : '<span style="color:var(--muted)">—</span>'}
+          </td>
+          <td><span class="tag ${r.status}">${statusText(r.status)}</span></td>
+          <td>
+            <div class="actions">
+              ${r.status !== 'played' ? `<button class="btn btn-success btn-sm" onclick="setStatus('${r.id}','played')">标记已播</button>` : ''}
+              ${r.status !== 'rejected' ? `<button class="btn btn-warning btn-sm" onclick="setStatus('${r.id}','rejected')">拒绝</button>` : ''}
+              ${r.status !== 'pending' ? `<button class="btn btn-ghost btn-sm" onclick="setStatus('${r.id}','pending')">恢复待播</button>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="delItem('${r.id}')">删除</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function statusText(s) {
+      return { pending: '待播放', played: '已播放', rejected: '已拒绝' }[s] || s;
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str || '';
+      return d.innerHTML;
+    }
+
+    async function setStatus(id, status) {
+      await fetch('/api/admin/requests/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      toast('状态已更新');
+      loadAll();
+    }
+
+    async function delItem(id) {
+      if (!confirm('确定删除这条点歌？')) return;
+      await fetch('/api/admin/requests/' + id, { method: 'DELETE' });
+      toast('已删除');
+      loadAll();
+    }
+
+    async function clearAll() {
+      if (!confirm('确定清空全部点歌记录？此操作不可恢复！')) return;
+      await fetch('/api/admin/requests', { method: 'DELETE' });
+      toast('已清空');
+      loadAll();
+    }
+
+    loadConfig();
+    loadAll();
+  </script>
+</body>
+</html>

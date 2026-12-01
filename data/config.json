@@ -1,0 +1,9 @@
+{
+  "isOpen": true,
+  "forceOpen": true,
+  "openTime": "00:00",
+  "closeTime": "23:59",
+  "allowWeekends": true,
+  "announcement": "欢迎点歌！我们会在午休和晚间广播时段尽量安排播放～",
+  "maxPerDay": 30
+}

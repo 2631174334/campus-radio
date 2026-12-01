@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>校园广播站 · 点歌台</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #fef3c7 100%);
+      min-height: 100vh;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+    .header { text-align: center; padding: 28px 0 20px; }
+    .logo {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 68px; height: 68px; background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border-radius: 18px; font-size: 34px; box-shadow: 0 8px 20px rgba(79,70,229,0.3); margin-bottom: 14px;
+    }
+    .header h1 { font-size: 26px; font-weight: 700; }
+    .header p { color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+    .status-bar {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 14px; flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+    }
+    .badge.open { background: #d1fae5; color: #065f46; }
+    .badge.closed { background: #fee2e2; color: #991b1b; }
+    .badge.info { background: #e0e7ff; color: var(--primary-dark); }
+    .announcement {
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      padding: 12px 16px; border-radius: 12px; font-size: 14px; margin-bottom: 20px;
+      display: none;
+    }
+    .card {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 24px 20px; margin-bottom: 20px; border: 1px solid var(--border);
+    }
+    .card-title { font-size: 17px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+    label .req { color: var(--danger); }
+    input, select, textarea {
+      width: 100%; padding: 11px 13px; font-size: 15px; border: 1.5px solid var(--border);
+      border-radius: 10px; background: #f8fafc; color: var(--text); outline: none;
+      font-family: inherit; transition: all 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+    }
+    textarea { resize: vertical; min-height: 72px; }
+    .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .btn {
+      width: 100%; padding: 13px; font-size: 16px; font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border: none; border-radius: 12px; cursor: pointer; margin-top: 6px;
+      box-shadow: 0 4px 14px rgba(79,70,229,0.35); transition: all 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-120px);
+      background: var(--success); color: #fff; padding: 12px 22px; border-radius: 12px;
+      font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(16,185,129,0.3);
+      transition: transform 0.3s; z-index: 100; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: var(--danger); }
+    .request-list { list-style: none; }
+    .request-item {
+      padding: 14px 0; border-bottom: 1px solid var(--border);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .request-item:last-child { border-bottom: none; }
+    .rank {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+      background: #e0e7ff; color: var(--primary-dark); display: flex;
+      align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    }
+    .rank.top { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #fff; }
+    .song-name { font-weight: 600; font-size: 14px; }
+    .meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .source-tag {
+      display: inline-block; background: #f1f5f9; color: var(--text-muted);
+      font-size: 11px; padding: 2px 7px; border-radius: 5px; margin-top: 4px;
+    }
+    .status-tag {
+      font-size: 11px; padding: 2px 7px; border-radius: 5px; margin-left: 6px;
+    }
+    .status-tag.played { background: #d1fae5; color: #065f46; }
+    .status-tag.pending { background: #fef3c7; color: #92400e; }
+    .empty { text-align: center; padding: 36px 16px; color: var(--text-muted); }
+    .empty .icon { font-size: 42px; opacity: 0.45; margin-bottom: 8px; }
+    .footer { text-align: center; padding: 16px; font-size: 12px; color: var(--text-muted); }
+    .closed-mask {
+      text-align: center; padding: 30px 16px; background: #fef2f2;
+      border-radius: 12px; color: #991b1b; font-size: 15px; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">📻</div>
+      <h1>校园广播站 · 点歌台</h1>
+      <p>把想听的歌告诉我们，下一档节目见～</p>
+      <div class="status-bar">
+        <span class="badge info" id="timeBadge">开放时间加载中…</span>
+        <span class="badge" id="statusBadge">检测中…</span>
+      </div>
+    </header>
+
+    <div class="announcement" id="announcement"></div>
+
+    <div class="card" id="formCard">
+      <div class="card-title">🎵 提交点歌</div>
+      <div class="closed-mask" id="closedMask">当前点歌通道已关闭</div>
+      <form id="songForm">
+        <div class="form-group">
+          <label>歌名 <span class="req">*</span></label>
+          <input type="text" id="songName" placeholder="例如：晴天" required maxlength="50" />
+        </div>
+        <div class="form-group">
+          <label>歌手 / 组合 <span class="req">*</span></label>
+          <input type="text" id="artist" placeholder="例如：周杰伦" required maxlength="40" />
+        </div>
+        <div class="form-group">
+          <label>音源软件 <span class="req">*</span></label>
+          <select id="source" required>
+            <option value="" disabled selected>请选择音源平台</option>
+            <option value="网易云音乐">网易云音乐</option>
+            <option value="QQ音乐">QQ音乐</option>
+            <option value="酷狗音乐">酷狗音乐</option>
+            <option value="酷我音乐">酷我音乐</option>
+            <option value="咪咕音乐">咪咕音乐</option>
+            <option value="Apple Music">Apple Music</option>
+            <option value="Spotify">Spotify</option>
+            <option value="其他">其他</option>
+          </select>
+          <div class="hint">方便我们快速找到正版音源</div>
+        </div>
+        <div class="form-group">
+          <label>班级 / 昵称（可选）</label>
+          <input type="text" id="studentInfo" placeholder="例如：高一(3)班 小明" maxlength="40" />
+        </div>
+        <div class="form-group">
+          <label>想说的话（可选）</label>
+          <textarea id="note" placeholder="点歌理由、想送给谁…" maxlength="120"></textarea>
+        </div>
+        <button type="submit" class="btn" id="submitBtn">提交点歌</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        📋 最近点歌
+        <span style="margin-left:auto;font-size:13px;font-weight:400;color:var(--text-muted)" id="countLabel">0 条</span>
+      </div>
+      <ul class="request-list" id="requestList"></ul>
+      <div class="empty" id="emptyState">
+        <div class="icon">🎧</div>
+        <div>还没有人点歌，来做第一个吧！</div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      校园广播站 · 用音乐连接每一个你<br>
+      提交后我们会尽量安排播放，感谢支持～
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = '';  // 同域，留空即可
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isError ? ' error' : '');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      const diff = (Date.now() - d) / 1000;
+      if (diff < 60) return '刚刚';
+      if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
+      return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch(API + '/api/status');
+        const data = await res.json();
+
+        const statusBadge = document.getElementById('statusBadge');
+        const timeBadge = document.getElementById('timeBadge');
+        const form = document.getElementById('songForm');
+        const closedMask = document.getElementById('closedMask');
+        const submitBtn = document.getElementById('submitBtn');
+        const ann = document.getElementById('announcement');
+
+        timeBadge.textContent = `每日 ${data.openTime} - ${data.closeTime}`;
+
+        if (data.isOpen) {
+          statusBadge.className = 'badge open';
+          statusBadge.textContent = `● 开放中 · 今日剩余 ${data.remaining} 首`;
+          form.style.display = 'block';
+          closedMask.style.display = 'none';
+          submitBtn.disabled = false;
+        } else {
+          statusBadge.className = 'badge closed';
+          statusBadge.textContent = '● 已关闭';
+          form.style.display = 'none';
+          closedMask.style.display = 'block';
+          closedMask.textContent = data.reason || '当前点歌通道已关闭';
+          submitBtn.disabled = true;
+        }
+
+        if (data.announcement) {
+          ann.style.display = 'block';
+          ann.textContent = '📢 ' + data.announcement;
+        } else {
+          ann.style.display = 'none';
+        }
+      } catch (e) {
+        document.getElementById('statusBadge').textContent = '无法连接服务器';
+        document.getElementById('statusBadge').className = 'badge closed';
+      }
+    }
+
+    async function loadRequests() {
+      try {
+        const res = await fetch(API + '/api/requests');
+        const list = await res.json();
+        const ul = document.getElementById('requestList');
+        const empty = document.getElementById('emptyState');
+        document.getElementById('countLabel').textContent = list.length + ' 条';
+
+        if (!list.length) {
+          ul.innerHTML = '';
+          empty.style.display = 'block';
+          return;
+        }
+        empty.style.display = 'none';
+        ul.innerHTML = list.map((item, i) => {
+          const statusHtml = item.status === 'played'
+            ? '<span class="status-tag played">已播放</span>'
+            : item.status === 'pending' ? '<span class="status-tag pending">待播放</span>' : '';
+          return `
+            <li class="request-item">
+              <div class="rank ${i < 3 ? 'top' : ''}">${i + 1}</div>
+              <div style="flex:1;min-width:0">
+                <div class="song-name">${escapeHtml(item.songName)} ${statusHtml}</div>
+                <div class="meta">${escapeHtml(item.artist)}</div>
+                <span class="source-tag">${escapeHtml(item.source)}</span>
+                ${item.note ? `<div class="meta" style="margin-top:4px">💬 ${escapeHtml(item.note)}</div>` : ''}
+              </div>
+              <div class="meta" style="white-space:nowrap">${formatTime(item.time)}</div>
+            </li>`;
+        }).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.getElementById('songForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '提交中…';
+
+      try {
+        const res = await fetch(API + '/api/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            songName: document.getElementById('songName').value.trim(),
+            artist: document.getElementById('artist').value.trim(),
+            source: document.getElementById('source').value,
+            studentInfo: document.getElementById('studentInfo').value.trim(),
+            note: document.getElementById('note').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✅ ' + data.message);
+          e.target.reset();
+          document.getElementById('source').selectedIndex = 0;
+          loadRequests();
+          loadStatus();
+        } else {
+          showToast('❌ ' + (data.message || '提交失败'), true);
+        }
+      } catch (err) {
+        showToast('❌ 网络错误，请稍后重试', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '提交点歌';
+      }
+    });
+
+    loadStatus();
+    loadRequests();
+    setInterval(loadStatus, 60000); // 每分钟刷新状态
+  </script>
+</body>
+</html>
